@@ -1,13 +1,14 @@
 import os
 import json
 
-from openai import OpenAI
+from google import genai
+from google.genai import types
 from typing import Dict, Any
 from dotenv import load_dotenv
 
 load_dotenv()
 
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
 def generate_challenge_with_ai(difficulty: str) -> Dict[str, Any]:
     system_prompt = """You are an expert coding challenge creator. 
@@ -22,24 +23,24 @@ def generate_challenge_with_ai(difficulty: str) -> Dict[str, Any]:
     {
         "title": "The question title",
         "options": ["Option 1", "Option 2", "Option 3", "Option 4"],
-        "correct_answer_id": 0, // Index of the correct answer (0-3)
+        "correct_answer_id": 0,
         "explanation": "Detailed explanation of why the correct answer is right"
     }
 
     Make sure the options are plausible but with only one clearly correct answer.
     """
     try:
-        response = client.chat.completions.create(
-            model="gpt-3.5-turbo-0125",
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": f"Generate a {difficulty} difficulty coding challenge."}
-            ],
-            response_format={"type": "json_object"},
-            temperature=0.7
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=f"Generate a {difficulty} difficulty coding challenge.",
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt,
+                response_mime_type="application/json",
+                temperature=0.7
+            )
         )
 
-        content = response.choices[0].message.content
+        content = response.text
         challenge_data = json.loads(content)
 
         required_fields = ["title", "options", "correct_answer_id", "explanation"]

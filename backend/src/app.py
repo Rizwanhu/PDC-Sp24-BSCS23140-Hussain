@@ -1,9 +1,14 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from .routes import challenge, webhooks
 
 app = FastAPI()
 
+@app.middleware("http")
+async def add_student_id_header(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Student-ID"] = "BSCS23140"
+    return response
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
